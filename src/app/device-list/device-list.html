@@ -1,0 +1,64 @@
+<section class="actions">
+  <button mat-flat-button class="scan" (click)="toggleScan()">
+    <mat-icon>{{ vmc.scanning() ? 'stop' : 'bluetooth_searching' }}</mat-icon>
+    {{ vmc.scanning() ? 'Interrompi ricerca' : 'Cerca unità' }}
+  </button>
+</section>
+@if (vmc.scanning()) {
+  <mat-progress-bar mode="indeterminate" />
+}
+
+@if (vmc.saved().length) {
+  <h2 class="section-title">Le mie unità</h2>
+  <mat-card appearance="outlined">
+    <mat-nav-list>
+      @for (d of vmc.saved(); track d.id) {
+        <mat-list-item (click)="open(d)">
+          <mat-icon matListItemIcon>heat_pump</mat-icon>
+          <span matListItemTitle>{{ d.name }}</span>
+          <span matListItemLine class="addr">{{ d.id }}</span>
+          <div matListItemMeta class="meta">
+            @if (rssiOf(d.id); as r) {
+              <mat-icon class="signal" [title]="r + ' dBm'">{{ signalIcon(r) }}</mat-icon>
+            }
+            <button mat-icon-button [matMenuTriggerFor]="menu" (click)="$event.stopPropagation()" aria-label="Opzioni">
+              <mat-icon>more_vert</mat-icon>
+            </button>
+          </div>
+          <mat-menu #menu="matMenu">
+            <button mat-menu-item (click)="rename(d)"><mat-icon>edit</mat-icon>Rinomina</button>
+            <button mat-menu-item (click)="vmc.forget(d.id)"><mat-icon>delete</mat-icon>Dimentica</button>
+          </mat-menu>
+        </mat-list-item>
+      }
+    </mat-nav-list>
+  </mat-card>
+}
+
+@if (newDevices().length) {
+  <h2 class="section-title">Trovate nelle vicinanze</h2>
+  <mat-card appearance="outlined">
+    <mat-nav-list>
+      @for (d of newDevices(); track d.id) {
+        <mat-list-item (click)="open(d)">
+          <mat-icon matListItemIcon>add_circle</mat-icon>
+          <span matListItemTitle>{{ d.name }}</span>
+          <span matListItemLine class="addr">{{ d.id }}</span>
+          <mat-icon matListItemMeta class="signal" [title]="(d.rssi ?? '?') + ' dBm'">{{ signalIcon(d.rssi) }}</mat-icon>
+        </mat-list-item>
+      }
+    </mat-nav-list>
+  </mat-card>
+}
+
+@if (!vmc.saved().length && !vmc.scanned().length && !vmc.scanning()) {
+  <div class="empty">
+    <mat-icon>air</mat-icon>
+    <p>Nessuna unità ancora.</p>
+    <p class="hint">
+      Premi <b>Cerca unità</b>. Le VMC si annunciano come <code>Comfort_XXXX</code>.<br />
+      Al primo collegamento tieni premuto il tasto dell'unità per 5 secondi (LED lampeggiante) per l'associazione,
+      e chiudi l'app Intelliclima sul telefono.
+    </p>
+  </div>
+}

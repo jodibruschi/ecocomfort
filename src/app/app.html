@@ -1,0 +1,33 @@
+<mat-toolbar class="toolbar">
+  @if (vmc.deviceId()) {
+    <button mat-icon-button (click)="back()" aria-label="Indietro" matTooltip="Disconnetti">
+      <mat-icon>arrow_back</mat-icon>
+    </button>
+    <span class="title">{{ vmc.currentDevice()?.name }}</span>
+    <span class="spacer"></span>
+    @switch (vmc.status()) {
+      @case ('connected') {
+        <mat-icon class="st ok" matTooltip="Connesso">bluetooth_connected</mat-icon>
+      }
+      @case ('connecting') {
+        <mat-icon class="st" matTooltip="Connessione…">bluetooth_searching</mat-icon>
+      }
+      @default {
+        <button mat-icon-button (click)="vmc.reconnect()" matTooltip="Riconnetti" aria-label="Riconnetti">
+          <mat-icon class="st off">bluetooth_disabled</mat-icon>
+        </button>
+      }
+    }
+  } @else {
+    <mat-icon class="logo">air</mat-icon>
+    <span class="title">Ecocomfort</span>
+  }
+</mat-toolbar>
+
+<main>
+  @if (vmc.deviceId()) {
+    <app-device-control />
+  } @else {
+    <app-device-list />
+  }
+</main>

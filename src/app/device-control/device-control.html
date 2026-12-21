@@ -1,0 +1,220 @@
+<div class="busy-bar">
+  @if (vmc.busy() || vmc.status() === 'connecting') {
+    <mat-progress-bar mode="indeterminate" />
+  }
+</div>
+
+@switch (vmc.status()) {
+  @case ('connecting') {
+    @if (!op()) {
+      <mat-card appearance="outlined" class="state-card">
+        <mat-spinner diameter="40" />
+        <p>Connessione in corso…</p>
+        <p class="hint">Se è il primo collegamento, tieni premuto il tasto dell'unità per 5 secondi finché il LED lampeggia e accetta la richiesta di associazione di Android.</p>
+      </mat-card>
+    }
+  }
+  @case ('disconnected') {
+    <mat-card appearance="outlined" class="state-card">
+      <mat-icon class="big-icon">bluetooth_disabled</mat-icon>
+      <p>Unità non connessa</p>
+      <p class="hint">Controlla di essere nel raggio dell'unità e che l'app Intelliclima sia chiusa.</p>
+      <button mat-flat-button (click)="vmc.reconnect()"><mat-icon>refresh</mat-icon>Riconnetti</button>
+    </mat-card>
+  }
+}
+
+@if (op(); as o) {
+  <!-- ======================= Ambiente -->
+  <mat-card appearance="filled" class="env">
+    <div class="env-main">
+      <div class="temp">
+        <span class="value">{{ vmc.sensors()?.temperature | number: '1.1-1' }}</span><span class="unit">°C</span>
+      </div>
+      <div class="chips">
+        @if (o.boost) {
+          <mat-chip highlighted><mat-icon matChipAvatar>bolt</mat-icon>Boost</mat-chip>
+        }
+        @if (o.nightForced) {
+          <mat-chip><mat-icon matChipAvatar>bedtime</mat-icon>Notte</mat-chip>
+        }
+      </div>
+    </div>
+    <div class="env-grid">
+      <div class="metric">
+        <mat-icon>water_drop</mat-icon>
+        <div>
+          <div class="m-value">{{ vmc.sensors()?.humidity | number: '1.0-0' }} %</div>
+          <div class="m-label">Umidità</div>
+        </div>
+      </div>
+      <div class="metric">
+        <mat-icon>eco</mat-icon>
+        <div>
+          <div class="m-value">{{ vmc.sensors()?.voc }} <small>ppb</small></div>
+          <div class="m-label">VOC ({{ vocLevel() }})</div>
+        </div>
+      </div>
+      <div class="metric">
+        <mat-icon>mode_fan</mat-icon>
+        <div>
+          <div class="m-value">{{ vmc.isOn() ? (speed() === Speed.Sleep ? 'Notte' : 'Vel ' + ((speed() ?? 1) - 1)) : 'Spenta' }}</div>
+          <div class="m-label">Fase {{ vmc.sensors()?.direction }}</div>
+        </div>
+      </div>
+    </div>
+    @if (vmc.lastUpdate(); as t) {
+      <div class="updated">Aggiornato alle {{ t | date: 'HH:mm:ss' }}</div>
+    }
+  </mat-card>
+
+  <!-- ======================= Ventilazione -->
+  <mat-card appearance="outlined">
+    <mat-card-header>
+      <mat-icon mat-card-avatar class="avatar">air</mat-icon>
+      <mat-card-title>Ventilazione</mat-card-title>
+      <mat-card-subtitle>{{ vmc.isOn() ? 'Accesa' : 'Spenta' }}</mat-card-subtitle>
+      <mat-slide-toggle class="power" [checked]="vmc.isOn()" [disabled]="!connected()"
+                        (change)="togglePower($event.checked)" aria-label="Accensione" />
+    </mat-card-header>
+    <mat-card-content>
+      <div class="label">Modalità</div>
+      <mat-button-toggle-group class="full modes" [value]="o.mode" [disabled]="!connected()"
+                               (change)="vmc.setOperation($event.value)" hideSingleSelectionIndicator>
+        @for (m of modes; track m.value) {
+          <mat-button-toggle [value]="m.value">
+            <span class="tg"><mat-icon>{{ m.icon }}</mat-icon><span>{{ m.label }}</span></span>
+          </mat-button-toggle>
+        }
+      </mat-button-toggle-group>
+
+      <div class="label">Velocità</div>
+      <mat-button-toggle-group class="full" [value]="vmc.isOn() ? o.speed : null" [disabled]="!speedEditable()"
+                               (change)="vmc.setSpeed($event.value)" hideSingleSelectionIndicator>
+        @for (s of speeds; track s.value) {
+          <mat-button-toggle [value]="s.value">
+            @if (s.icon) { <mat-icon>{{ s.icon }}</mat-icon> } @else { {{ s.label }} }
+          </mat-button-toggle>
+        }
+      </mat-button-toggle-group>
+      @if (o.mode === Mode.In || o.mode === Mode.Out) {
+        <p class="hint"><mat-icon inline>info</mat-icon> In e Out tornano automaticamente in Auto dopo 60 minuti.</p>
+      }
+      @if (o.mode === Mode.Auto) {
+        <p class="hint"><mat-icon inline>info</mat-icon> In Auto l'unità segue il suo programma settimanale.</p>
+      }
+    </mat-card-content>
+  </mat-card>
+
+  <!-- ======================= Stagione -->
+  @if (cfg(); as c) {
+    <mat-card appearance="outlined">
+      <mat-card-header>
+        <mat-icon mat-card-avatar class="avatar">{{ c.season === Season.Summer ? 'sunny' : 'ac_unit' }}</mat-icon>
+        <mat-card-title>Stagione</mat-card-title>
+        <mat-card-subtitle>{{ c.season === Season.Summer ? 'Estate: recupero di calore ridotto' : 'Inverno: recupero di calore attivo' }}</mat-card-subtitle>
+      </mat-card-header>
+      <mat-card-content>
+        <mat-button-toggle-group class="full" [value]="c.season" [disabled]="!connected()"
+                                 (change)="vmc.setSeason($event.value)" hideSingleSelectionIndicator>
+          <mat-button-toggle [value]="Season.Winter"><span class="tg-row"><mat-icon>ac_unit</mat-icon>Inverno</span></mat-button-toggle>
+          <mat-button-toggle [value]="Season.Summer"><span class="tg-row"><mat-icon>sunny</mat-icon>Estate</span></mat-button-toggle>
+        </mat-button-toggle-group>
+
+        <div class="label">Free cooling <small>(differenza interno/esterno)</small></div>
+        <mat-button-toggle-group class="full" [value]="c.freeCooling" [disabled]="!connected() || c.season !== Season.Summer"
+                                 (change)="vmc.setFreeCooling($event.value)" hideSingleSelectionIndicator>
+          @for (f of freeCoolingLevels; track f.value) {
+            <mat-button-toggle [value]="f.value">{{ f.label }}</mat-button-toggle>
+          }
+        </mat-button-toggle-group>
+        @if (c.season !== Season.Summer) {
+          <p class="hint"><mat-icon inline>info</mat-icon> Il free cooling funziona solo in modalità Estate.</p>
+        }
+      </mat-card-content>
+    </mat-card>
+  }
+
+  <!-- ======================= Avanzate -->
+  <mat-accordion>
+    <mat-expansion-panel>
+      <mat-expansion-panel-header>
+        <mat-panel-title><mat-icon class="ph-icon">tune</mat-icon>Soglie modalità Sensori</mat-panel-title>
+      </mat-expansion-panel-header>
+      @if (thresholds(); as t) {
+        <div class="slider-row">
+          <span class="s-label">Umidità</span>
+          <mat-slider min="0" max="3" step="1" discrete showTickMarks [displayWith]="fmtThreshold">
+            <input matSliderThumb [ngModel]="t.humidity" (ngModelChange)="patchThresholds({ humidity: $event })" />
+          </mat-slider>
+          <span class="s-val">{{ thresholdLabels[t.humidity] }}</span>
+        </div>
+        <mat-slide-toggle [ngModel]="t.humidityAdvanced" (ngModelChange)="patchThresholds({ humidityAdvanced: $event })">
+          Umidità: +1 velocità invece del boost
+        </mat-slide-toggle>
+        <div class="slider-row">
+          <span class="s-label">VOC</span>
+          <mat-slider min="0" max="3" step="1" discrete showTickMarks [displayWith]="fmtThreshold">
+            <input matSliderThumb [ngModel]="t.voc" (ngModelChange)="patchThresholds({ voc: $event })" />
+          </mat-slider>
+          <span class="s-val">{{ thresholdLabels[t.voc] }}</span>
+        </div>
+        <mat-slide-toggle [ngModel]="t.vocAdvanced" (ngModelChange)="patchThresholds({ vocAdvanced: $event })">
+          VOC: +1 velocità invece del boost
+        </mat-slide-toggle>
+        <div class="slider-row">
+          <span class="s-label">Luminosità</span>
+          <mat-slider min="0" max="3" step="1" discrete showTickMarks [displayWith]="fmtThreshold">
+            <input matSliderThumb [ngModel]="t.luminosity" (ngModelChange)="patchThresholds({ luminosity: $event })" />
+          </mat-slider>
+          <span class="s-val">{{ thresholdLabels[t.luminosity] }}</span>
+        </div>
+        <p class="hint">Umidità: 55 / 60 / 65 %. VOC: 250 / 300 / 350.</p>
+        <div class="panel-actions">
+          <button mat-button [disabled]="!thresholdsDirty()" (click)="resetThresholds()">Annulla</button>
+          <button mat-flat-button [disabled]="!thresholdsDirty() || !connected()" (click)="applyThresholds()">Applica</button>
+        </div>
+      }
+    </mat-expansion-panel>
+
+    <mat-expansion-panel>
+      <mat-expansion-panel-header>
+        <mat-panel-title><mat-icon class="ph-icon">straighten</mat-icon>Calibrazione sensori</mat-panel-title>
+      </mat-expansion-panel-header>
+      @if (offsets(); as of) {
+        <div class="offsets">
+          <mat-form-field appearance="outline">
+            <mat-label>Offset temperatura</mat-label>
+            <input matInput type="number" step="0.1" inputmode="decimal"
+                   [ngModel]="of.temperature" (ngModelChange)="patchOffsets({ temperature: +$event })" />
+            <span matTextSuffix>°C</span>
+          </mat-form-field>
+          <mat-form-field appearance="outline">
+            <mat-label>Offset umidità</mat-label>
+            <input matInput type="number" step="0.5" inputmode="decimal"
+                   [ngModel]="of.humidity" (ngModelChange)="patchOffsets({ humidity: +$event })" />
+            <span matTextSuffix>%</span>
+          </mat-form-field>
+        </div>
+        <div class="panel-actions">
+          <button mat-flat-button [disabled]="!offsetsDirty() || !connected()" (click)="applyOffsets()">Applica</button>
+        </div>
+      }
+    </mat-expansion-panel>
+
+    <mat-expansion-panel>
+      <mat-expansion-panel-header>
+        <mat-panel-title><mat-icon class="ph-icon">info</mat-icon>Dispositivo</mat-panel-title>
+      </mat-expansion-panel-header>
+      <dl class="info">
+        <dt>Indirizzo</dt><dd>{{ vmc.deviceId() }}</dd>
+        <dt>Firmware</dt><dd>{{ vmc.firmware() ?? '–' }}</dd>
+        <dt>Ruolo</dt><dd>{{ roleLabel(cfg()?.role) }}</dd>
+      </dl>
+      <div class="panel-actions">
+        <button mat-stroked-button [disabled]="!connected()" (click)="vmc.refresh(true)"><mat-icon>refresh</mat-icon>Aggiorna</button>
+        <button mat-stroked-button [disabled]="!connected()" (click)="vmc.syncClock()"><mat-icon>schedule</mat-icon>Sincronizza orologio</button>
+      </div>
+    </mat-expansion-panel>
+  </mat-accordion>
+}

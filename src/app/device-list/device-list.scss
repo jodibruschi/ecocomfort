@@ -1,0 +1,60 @@
+.actions {
+  display: flex;
+  justify-content: center;
+  margin: 8px 0 12px;
+}
+
+.scan {
+  min-width: 220px;
+  height: 48px;
+}
+
+mat-progress-bar {
+  margin-bottom: 12px;
+  border-radius: 4px;
+}
+
+.section-title {
+  font: var(--mat-sys-title-small);
+  color: var(--mat-sys-on-surface-variant);
+  margin: 20px 4px 8px;
+}
+
+.addr {
+  font-family: monospace;
+  font-size: 12px;
+}
+
+.meta {
+  display: flex;
+  align-items: center;
+}
+
+.signal {
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.empty {
+  text-align: center;
+  margin-top: 48px;
+  color: var(--mat-sys-on-surface-variant);
+
+  > mat-icon {
+    font-size: 72px;
+    width: 72px;
+    height: 72px;
+    color: var(--mat-sys-primary);
+    opacity: 0.6;
+  }
+
+  p {
+    font: var(--mat-sys-body-large);
+  }
+
+  .hint {
+    font: var(--mat-sys-body-medium);
+    max-width: 380px;
+    margin: 12px auto;
+    line-height: 1.5;
+  }
+}
