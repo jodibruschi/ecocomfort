@@ -121,7 +121,8 @@ export class EcocomfortService {
   }
 
   // ------------------------------------------------------------ connessione
-  async connect(device: ScannedDevice | SavedDevice) {
+  /** quiet: non mostrare errori all'utente (riconnessioni automatiche). */
+  async connect(device: ScannedDevice | SavedDevice, opts: { quiet?: boolean } = {}) {
     if (this.scanning()) await this.stopScan();
     if (this.deviceId() && this.deviceId() !== device.id) await this.disconnect();
     this.resetData();
@@ -129,6 +130,7 @@ export class EcocomfortService {
     this.status.set('connecting');
     this.lastError.set(null);
     try {
+      await this.ble.disconnect(device.id); // pulisce eventuali connessioni rimaste a metà
       await this.ble.connect(device.id, () => this.onDisconnected());
       await this.ble.ensureBond(device.id);
       this.remember(device);
@@ -138,7 +140,7 @@ export class EcocomfortService {
       this.startPolling();
     } catch (e) {
       this.status.set('disconnected');
-      this.fail(e, 'Connessione non riuscita');
+      if (!opts.quiet) this.fail(e, 'Connessione non riuscita');
       throw e;
     }
   }

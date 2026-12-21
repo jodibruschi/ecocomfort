@@ -31,6 +31,9 @@ jobs:
           echo "ANDROID_HOME=$ANDROID_HOME"
           echo "sdk.dir=$ANDROID_HOME" > android/local.properties
 
+      - name: Versione
+        run: echo "APP_VERSION=$(node -p "require('./package.json').version")" >> "$GITHUB_ENV"
+
       - run: npm ci
       - run: npx ng test --watch=false
       - run: npx ng build
@@ -44,6 +47,6 @@ jobs:
 
       - uses: actions/upload-artifact@v7
         with:
-          name: ecocomfort-debug-apk
+          name: ecocomfort-${{ env.APP_VERSION }}-debug-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error

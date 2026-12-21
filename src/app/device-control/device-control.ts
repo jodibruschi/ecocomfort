@@ -14,6 +14,7 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSliderModule } from '@angular/material/slider';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { EcocomfortService } from '../core/ecocomfort.service';
+import { APP_VERSION } from '../version';
 import { FreeCooling, Mode, Offsets, Role, Season, Speed, Thresholds, effectiveSpeed } from '../core/protocol';
 
 const sameJson = <T>(a: T, b: T) => JSON.stringify(a) === JSON.stringify(b);
@@ -42,6 +43,7 @@ const sameJson = <T>(a: T, b: T) => JSON.stringify(a) === JSON.stringify(b);
 })
 export class DeviceControl {
   protected readonly vmc = inject(EcocomfortService);
+  protected readonly appVersion = APP_VERSION;
 
   protected readonly Mode = Mode;
   protected readonly Speed = Speed;

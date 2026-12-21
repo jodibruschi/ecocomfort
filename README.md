@@ -13,6 +13,7 @@ Il protocollo viene da [gledian/esphome-ecocomfort2](https://github.com/gledian/
 - Stagione (Inverno/Estate) e free cooling
 - Soglie della modalità Sensori, offset di calibrazione, sincronizzazione dell'orologio (automatica alla connessione)
 - Tema chiaro e scuro, che segue il telefono
+- **Integrazione con Home Assistant** via MQTT, con discovery automatica: vedi sotto
 
 ## Requisiti
 
@@ -62,6 +63,54 @@ Lo trovi da scaricare in *Actions > ultimo run > Artifacts*. Per installarlo sul
 3. Tieni premuto il tasto dell'unità per 5 secondi (LED lampeggiante), poi tocca l'unità nell'elenco.
    Android chiede di confermare l'associazione: accetta. Dalle volte successive non serve più.
 
+## Home Assistant
+
+L'app può fare da ponte tra la VMC (Bluetooth) e Home Assistant (MQTT sulla rete locale). Pensata per un tablet
+acceso 24 ore su 24 vicino all'unità, anche con l'app di Home Assistant in primo piano.
+
+### In Home Assistant
+1. Installa l'add-on **Mosquitto broker** e avvialo. Ascolta i WebSocket sulla porta **1884**.
+2. Crea un utente dedicato in *Impostazioni › Persone › Utenti*, ad esempio `ecocomfort`.
+3. Aggiungi l'integrazione **MQTT**, se Home Assistant non l'ha già proposta.
+
+### Nell'app
+1. Collegati almeno una volta all'unità, così risulta tra quelle salvate.
+2. Tocca l'icona della casa in alto a destra.
+3. Inserisci `ws://IP-di-Home-Assistant:1884`, l'utente e la password, scegli l'unità, attiva e salva.
+4. Tocca **Disattiva ottimizzazione batteria**.
+
+In *Impostazioni › Dispositivi › MQTT* compare il dispositivo con:
+
+| Entità | Tipo | Note |
+|---|---|---|
+| Ventilazione | `fan` | acceso/spento, velocità 1-4 (Notte, 1, 2, 3), preset In / Out / In/Out / Sensori / Auto |
+| Temperatura, Umidità, VOC | `sensor` | aggiornati ogni 10 s, o meno spesso con l'app in background |
+| Boost | `binary_sensor` | |
+| Stagione, Free cooling | `select` | |
+| Soglia umidità, Soglia VOC | `select` | categoria *configurazione* |
+| Sincronizza orologio | `button` | |
+| Firmware | `sensor` | categoria *diagnostica* |
+
+Topic: `ecocomfort/ecocomfort_<mac>/state` (JSON), `…/availability`, comandi su `…/set/<nome>`.
+Discovery: `homeassistant/device/ecocomfort_<mac>/config` (richiede Home Assistant 2024.11 o successivo).
+
+Note:
+- Con l'integrazione attiva l'app avvia un servizio in primo piano, con notifica permanente, e si ricollega da sola all'unità
+  se il Bluetooth cade (controllo ogni 30 s). Se l'unità non è collegata, in Home Assistant risulta *non disponibile*.
+- L'unità accetta una sola connessione Bluetooth: mentre è collegata al tablet, l'app Intelliclima non può usarla.
+- Le credenziali MQTT sono salvate in chiaro sul tablet: usa un utente dedicato.
+- Dopo un riavvio del tablet l'app va aperta una volta.
+- Il tasto Indietro, con l'integrazione attiva, riduce l'app a icona invece di chiuderla.
+
+## Aggiornare l'app
+
+Dalla versione 0.2.0 l'APK è firmato con una chiave di debug fissa (`android/app/debug.keystore`): le versioni successive
+si installano sopra senza disinstallare. Il passaggio dalla 0.1.x alla 0.2.0 richiede **una** disinstallazione, perché
+cambiano sia la firma sia l'origine interna dell'app: le unità salvate vanno ricercate.
+
+Per pubblicare una nuova versione aggiorna `version` in `package.json` e `versionCode` / `versionName` in
+`android/app/build.gradle`.
+
 ## Struttura
 
 ```
@@ -69,6 +118,10 @@ src/app/core/protocol.ts          codifica e decodifica dei messaggi BLE (+ prot
 src/app/core/ble-transport.ts     accesso al Bluetooth (Capacitor)
 src/app/core/mock-transport.ts    unità simulata per ?demo=1
 src/app/core/ecocomfort.service.ts  stato (signals), connessione, polling, comandi
+src/app/core/ha-discovery.ts      messaggi MQTT per Home Assistant (+ ha-discovery.spec.ts)
+src/app/core/home-assistant.service.ts  client MQTT, comandi da HA, riconnessione BLE
+src/app/core/background.service.ts  servizio in primo piano e batteria (Android)
+src/app/ha-settings/              schermata impostazioni Home Assistant
 src/app/device-list/              schermata elenco e ricerca
 src/app/device-control/           schermata di controllo
 android/                          progetto Android generato da Capacitor

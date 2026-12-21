@@ -1,5 +1,10 @@
 <mat-toolbar class="toolbar">
-  @if (vmc.deviceId()) {
+  @if (view() === 'ha') {
+    <button mat-icon-button (click)="view.set('main')" aria-label="Indietro">
+      <mat-icon>arrow_back</mat-icon>
+    </button>
+    <span class="title">Home Assistant</span>
+  } @else if (vmc.deviceId()) {
     <button mat-icon-button (click)="back()" aria-label="Indietro" matTooltip="Disconnetti">
       <mat-icon>arrow_back</mat-icon>
     </button>
@@ -21,11 +26,21 @@
   } @else {
     <mat-icon class="logo">air</mat-icon>
     <span class="title">Ecocomfort</span>
+    <span class="spacer"></span>
+  }
+  @if (view() === 'main') {
+    <button mat-icon-button (click)="view.set('ha')" aria-label="Home Assistant" matTooltip="Home Assistant">
+      <mat-icon [class.ha-off]="!ha.settings().enabled" [class.ha-err]="ha.status() === 'error'">
+        {{ ha.status() === 'connected' ? 'home' : 'home_iot_device' }}
+      </mat-icon>
+    </button>
   }
 </mat-toolbar>
 
 <main>
-  @if (vmc.deviceId()) {
+  @if (view() === 'ha') {
+    <app-ha-settings />
+  } @else if (vmc.deviceId()) {
     <app-device-control />
   } @else {
     <app-device-list />

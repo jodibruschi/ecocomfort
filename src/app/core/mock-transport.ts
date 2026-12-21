@@ -62,6 +62,7 @@ export class MockBleTransport implements BleTransport {
         if (i === 4) continue;
         if (d[i] !== 0x7f) cur[i] = d[i];
       }
+      if (d[4] === 0x7f) return; // 0x7F = non modificare
       if (d[4] === 0x1f) cur[4] |= 0x08;
       else if (d[4] === 0x00) cur[4] &= ~0x08;
       else if ((d[4] & 0xf0) === 0x70) cur[4] = (cur[4] & ~0x03) | (d[4] & 0x03);

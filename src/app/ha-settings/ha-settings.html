@@ -1,0 +1,130 @@
+<mat-card appearance="filled" class="status" [class]="statusInfo().cls">
+  <mat-icon>{{ statusInfo().icon }}</mat-icon>
+  <div class="status-text">
+    <div class="st-title">{{ statusInfo().text }}</div>
+    @if (ha.settings().enabled) {
+      <div class="st-sub">
+        Unità {{ ha.bridgedDevice()?.name ?? '—' }}:
+        {{ ha.bridgeLive() ? 'collegata via Bluetooth' : 'in attesa del Bluetooth' }}
+        @if (ha.lastPublish(); as t) {
+          · ultimo invio {{ t | date: 'HH:mm:ss' }}
+        }
+        @if (ha.commandsReceived()) {
+          · {{ ha.commandsReceived() }} comandi ricevuti
+        }
+      </div>
+    }
+  </div>
+</mat-card>
+
+<mat-card appearance="outlined">
+  <mat-card-header>
+    <mat-icon mat-card-avatar class="avatar">hub</mat-icon>
+    <mat-card-title>Broker MQTT</mat-card-title>
+    <mat-card-subtitle>Home Assistant sulla rete locale</mat-card-subtitle>
+  </mat-card-header>
+  <mat-card-content class="form">
+    <mat-slide-toggle [(ngModel)]="form.enabled">Collega a Home Assistant</mat-slide-toggle>
+
+    <mat-form-field appearance="outline">
+      <mat-label>Unità da esporre</mat-label>
+      <mat-select [(ngModel)]="form.deviceId">
+        @for (d of vmc.saved(); track d.id) {
+          <mat-option [value]="d.id">{{ d.name }} · {{ d.id }}</mat-option>
+        }
+      </mat-select>
+      @if (!vmc.saved().length) {
+        <mat-hint>Collegati prima all'unità almeno una volta</mat-hint>
+      }
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>Indirizzo broker (WebSocket)</mat-label>
+      <input matInput [(ngModel)]="form.url" placeholder="ws://192.168.1.10:1884" autocapitalize="off" autocorrect="off" spellcheck="false" />
+      <mat-hint>Add-on Mosquitto: ws://IP-di-Home-Assistant:1884</mat-hint>
+    </mat-form-field>
+
+    <div class="row">
+      <mat-form-field appearance="outline">
+        <mat-label>Utente</mat-label>
+        <input matInput [(ngModel)]="form.username" autocomplete="username" autocapitalize="off" />
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label>Password</mat-label>
+        <input matInput [type]="showPassword() ? 'text' : 'password'" [(ngModel)]="form.password" autocomplete="current-password" />
+        <button mat-icon-button matSuffix type="button" (click)="showPassword.set(!showPassword())"
+                [attr.aria-label]="showPassword() ? 'Nascondi password' : 'Mostra password'">
+          <mat-icon>{{ showPassword() ? 'visibility_off' : 'visibility' }}</mat-icon>
+        </button>
+      </mat-form-field>
+    </div>
+
+    <mat-expansion-panel class="adv">
+      <mat-expansion-panel-header><mat-panel-title>Avanzate</mat-panel-title></mat-expansion-panel-header>
+      <div class="row">
+        <mat-form-field appearance="outline">
+          <mat-label>Prefisso topic</mat-label>
+          <input matInput [(ngModel)]="form.topicPrefix" autocapitalize="off" />
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>Prefisso discovery</mat-label>
+          <input matInput [(ngModel)]="form.discoveryPrefix" autocapitalize="off" />
+        </mat-form-field>
+      </div>
+      <p class="hint mono">Topic: {{ topicBase() }}/…</p>
+    </mat-expansion-panel>
+  </mat-card-content>
+  <mat-card-actions align="end">
+    @if (ha.settings().enabled) {
+      <button mat-button (click)="remove()">Rimuovi da HA</button>
+    }
+    <button mat-flat-button [disabled]="!valid() || saving()" (click)="save()">Salva</button>
+  </mat-card-actions>
+</mat-card>
+
+@if (bg.supported) {
+  <mat-card appearance="outlined">
+    <mat-card-header>
+      <mat-icon mat-card-avatar class="avatar">battery_saver</mat-icon>
+      <mat-card-title>Funzionamento continuo</mat-card-title>
+      <mat-card-subtitle>Per restare attiva con Home Assistant in primo piano</mat-card-subtitle>
+    </mat-card-header>
+    <mat-card-content>
+      <p class="hint">
+        Con l'integrazione attiva l'app mostra una notifica permanente e resta in esecuzione in background.
+        Disattiva anche l'ottimizzazione della batteria, altrimenti Android può chiuderla dopo un po'.
+      </p>
+      @switch (bg.batteryOptimized()) {
+        @case (false) {
+          <p class="ok-line"><mat-icon inline>check_circle</mat-icon> Ottimizzazione batteria disattivata</p>
+        }
+        @case (true) {
+          <button mat-stroked-button (click)="bg.requestIgnoreBatteryOptimization()">
+            <mat-icon>battery_alert</mat-icon>Disattiva ottimizzazione batteria
+          </button>
+        }
+      }
+    </mat-card-content>
+  </mat-card>
+}
+
+<mat-accordion>
+  <mat-expansion-panel>
+    <mat-expansion-panel-header>
+      <mat-panel-title><mat-icon class="ph-icon">help</mat-icon>Come configurare Home Assistant</mat-panel-title>
+    </mat-expansion-panel-header>
+    <ol class="steps">
+      <li>In Home Assistant installa l'add-on <b>Mosquitto broker</b> e avvialo.</li>
+      <li>Crea un utente dedicato (Impostazioni › Persone › Utenti), es. <code>ecocomfort</code>.</li>
+      <li>Aggiungi l'integrazione <b>MQTT</b> se Home Assistant non l'ha già proposta.</li>
+      <li>Qui inserisci <code>ws://IP-di-Home-Assistant:1884</code>, utente e password, scegli l'unità e attiva.</li>
+      <li>In <b>Impostazioni › Dispositivi › MQTT</b> compare il dispositivo con ventilazione, sensori e impostazioni.</li>
+    </ol>
+    <p class="hint">
+      L'unità accetta una sola connessione Bluetooth: mentre è collegata a questa app,
+      l'app Intelliclima non può usarla.
+    </p>
+  </mat-expansion-panel>
+</mat-accordion>
+
+<p class="version">Ecocomfort {{ version }}</p>

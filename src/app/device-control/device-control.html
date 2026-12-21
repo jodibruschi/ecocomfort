@@ -210,6 +210,7 @@
         <dt>Indirizzo</dt><dd>{{ vmc.deviceId() }}</dd>
         <dt>Firmware</dt><dd>{{ vmc.firmware() ?? '–' }}</dd>
         <dt>Ruolo</dt><dd>{{ roleLabel(cfg()?.role) }}</dd>
+        <dt>App</dt><dd>{{ appVersion }}</dd>
       </dl>
       <div class="panel-actions">
         <button mat-stroked-button [disabled]="!connected()" (click)="vmc.refresh(true)"><mat-icon>refresh</mat-icon>Aggiorna</button>
