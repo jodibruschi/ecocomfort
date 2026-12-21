@@ -53,8 +53,12 @@ L'APK viene creato in `android/app/build/outputs/apk/debug/app-debug.apk`.
 
 ### Opzione 3: GitHub Actions, senza installare nulla
 
-Carica il progetto in un repository GitHub. Il workflow `.github/workflows/android-apk.yml` compila l'APK a ogni push su `main`.
-Lo trovi da scaricare in *Actions > ultimo run > Artifacts*. Per installarlo sul telefono devi consentire l'installazione da origini sconosciute.
+Il workflow `.github/workflows/android-apk.yml` compila l'APK a ogni push su `main` e lo pubblica come **Release**
+`v<versione>`, scaricabile senza account. Link fisso all'ultima versione, comodo da aprire dal tablet:
+
+https://github.com/jodibruschi/ecocomfort/releases/latest/download/ecocomfort.apk
+
+Per installarlo devi consentire l'installazione da origini sconosciute.
 
 ## Primo collegamento
 
