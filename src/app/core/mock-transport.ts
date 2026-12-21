@@ -15,10 +15,14 @@ export class MockBleTransport implements BleTransport {
   async initialize() {}
 
   async startScan(onFound: (d: ScannedDevice) => void) {
-    setTimeout(() => onFound({ id: 'AA:BB:CC:00:11:22', name: 'Comfort_1A2B', rssi: -58 }), 400);
-    setTimeout(() => onFound({ id: 'AA:BB:CC:33:44:55', name: 'Comfort_9F0C', rssi: -77 }), 900);
+    setTimeout(() => onFound({ id: 'AA:BB:CC:00:11:22', name: 'Comfort_1A2B', rssi: -58, isEcocomfort: true }), 400);
+    setTimeout(() => onFound({ id: '11:22:33:44:55:66', name: 'Mi Band 8', rssi: -70, isEcocomfort: false }), 600);
+    setTimeout(() => onFound({ id: 'AA:BB:CC:33:44:55', name: 'Comfort_9F0C', rssi: -77, isEcocomfort: true }), 900);
   }
   async stopScan() {}
+  async isLocationEnabled() {
+    return true;
+  }
   async connect() {
     await this.wait(600);
   }

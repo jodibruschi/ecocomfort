@@ -6,13 +6,14 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatListModule } from '@angular/material/list';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { ScannedDevice } from '../core/ble-transport';
 import { EcocomfortService, SavedDevice } from '../core/ecocomfort.service';
 import { RenameDialog } from './rename-dialog';
 
 @Component({
   selector: 'app-device-list',
-  imports: [MatButtonModule, MatCardModule, MatIconModule, MatListModule, MatMenuModule, MatProgressBarModule],
+  imports: [MatButtonModule, MatCardModule, MatIconModule, MatListModule, MatMenuModule, MatProgressBarModule, MatSlideToggleModule],
   templateUrl: './device-list.html',
   styleUrl: './device-list.scss',
 })
@@ -23,7 +24,10 @@ export class DeviceList {
   /** Unità trovate nella scansione che non sono già tra quelle salvate. */
   protected readonly newDevices = computed(() => {
     const known = new Set(this.vmc.saved().map((d) => d.id));
-    return this.vmc.scanned().filter((d) => !known.has(d.id));
+    return this.vmc
+      .visibleScanned()
+      .filter((d) => !known.has(d.id))
+      .sort((a, b) => Number(!!b.isEcocomfort) - Number(!!a.isEcocomfort) || (b.rssi ?? -999) - (a.rssi ?? -999));
   });
 
   protected rssiOf(id: string) {

@@ -58,3 +58,22 @@ mat-progress-bar {
     line-height: 1.5;
   }
 }
+
+.scan-opts {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 12px;
+}
+
+.scan-info {
+  text-align: center;
+  font: var(--mat-sys-body-small);
+  color: var(--mat-sys-on-surface-variant);
+  margin: 4px 0 8px;
+}
+
+.warn {
+  margin-top: 8px;
+  background: var(--mat-sys-tertiary-container);
+  color: var(--mat-sys-on-tertiary-container);
+}

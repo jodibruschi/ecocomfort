@@ -4,8 +4,26 @@
     {{ vmc.scanning() ? 'Interrompi ricerca' : 'Cerca unità' }}
   </button>
 </section>
+<div class="scan-opts">
+  <mat-slide-toggle [checked]="vmc.showAll()" (change)="vmc.showAll.set($event.checked)">
+    Mostra tutti i dispositivi Bluetooth
+  </mat-slide-toggle>
+</div>
 @if (vmc.scanning()) {
   <mat-progress-bar mode="indeterminate" />
+}
+@if (vmc.scanning() || vmc.scanDone()) {
+  <p class="scan-info">
+    {{ vmc.totalSeen() }} dispositivi Bluetooth visti, {{ vmc.visibleScanned().length }} {{ vmc.showAll() ? 'mostrati' : 'riconosciuti come Ecocomfort' }}
+  </p>
+}
+@if (vmc.scanDone() && !vmc.scanning() && vmc.totalSeen() > 0 && !newDevices().length && !vmc.showAll()) {
+  <mat-card appearance="outlined" class="warn">
+    <mat-card-content>
+      Nessuna unità riconosciuta. Attiva <b>Mostra tutti i dispositivi Bluetooth</b> e cerca un nome simile
+      all'unità: puoi toccarlo per provare a collegarti.
+    </mat-card-content>
+  </mat-card>
 }
 
 @if (vmc.saved().length) {
@@ -36,12 +54,12 @@
 }
 
 @if (newDevices().length) {
-  <h2 class="section-title">Trovate nelle vicinanze</h2>
+  <h2 class="section-title">{{ vmc.showAll() ? 'Dispositivi nelle vicinanze' : 'Trovate nelle vicinanze' }}</h2>
   <mat-card appearance="outlined">
     <mat-nav-list>
       @for (d of newDevices(); track d.id) {
         <mat-list-item (click)="open(d)">
-          <mat-icon matListItemIcon>add_circle</mat-icon>
+          <mat-icon matListItemIcon>{{ d.isEcocomfort ? 'add_circle' : 'bluetooth' }}</mat-icon>
           <span matListItemTitle>{{ d.name }}</span>
           <span matListItemLine class="addr">{{ d.id }}</span>
           <mat-icon matListItemMeta class="signal" [title]="(d.rssi ?? '?') + ' dBm'">{{ signalIcon(d.rssi) }}</mat-icon>
@@ -51,7 +69,7 @@
   </mat-card>
 }
 
-@if (!vmc.saved().length && !vmc.scanned().length && !vmc.scanning()) {
+@if (!vmc.saved().length && !vmc.scanned().length && !vmc.scanning() && !vmc.scanDone()) {
   <div class="empty">
     <mat-icon>air</mat-icon>
     <p>Nessuna unità ancora.</p>

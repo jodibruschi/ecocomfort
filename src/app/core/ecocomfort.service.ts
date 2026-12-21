@@ -21,6 +21,14 @@ export class EcocomfortService {
   readonly saved = signal<SavedDevice[]>(this.loadSaved());
   readonly scanned = signal<ScannedDevice[]>([]);
   readonly scanning = signal(false);
+  /** Mostra anche i dispositivi BLE non riconosciuti come Ecocomfort (diagnostica). */
+  readonly showAll = signal(false);
+  readonly visibleScanned = computed(() =>
+    this.showAll() ? this.scanned() : this.scanned().filter((d) => d.isEcocomfort),
+  );
+  /** Numero di dispositivi BLE visti nell'ultima scansione, riconosciuti o no. */
+  readonly totalSeen = computed(() => this.scanned().length);
+  readonly scanDone = signal(false);
 
   readonly deviceId = signal<string | null>(null);
   readonly status = signal<ConnectionStatus>('disconnected');
@@ -75,6 +83,7 @@ export class EcocomfortService {
   async scan(durationMs = 10_000) {
     this.lastError.set(null);
     this.scanned.set([]);
+    this.scanDone.set(false);
     this.scanning.set(true);
     try {
       await this.ble.startScan((d) =>
@@ -82,7 +91,13 @@ export class EcocomfortService {
           const i = list.findIndex((x) => x.id === d.id);
           if (i < 0) return [...list, d];
           const copy = [...list];
-          copy[i] = d;
+          // un annuncio successivo può portare il nome mancante: tieni le informazioni migliori
+          const prev = list[i];
+          copy[i] = {
+            ...d,
+            name: d.name === '(senza nome)' ? prev.name : d.name,
+            isEcocomfort: d.isEcocomfort || prev.isEcocomfort,
+          };
           return copy;
         }),
       );
@@ -96,7 +111,13 @@ export class EcocomfortService {
   async stopScan() {
     clearTimeout(this.scanTimer);
     await this.ble.stopScan();
+    const wasScanning = this.scanning();
     this.scanning.set(false);
+    if (!wasScanning) return;
+    this.scanDone.set(true);
+    if (this.totalSeen() === 0 && !(await this.ble.isLocationEnabled())) {
+      this.lastError.set('Nessun dispositivo Bluetooth trovato: attiva la Localizzazione del telefono e riprova.');
+    }
   }
 
   // ------------------------------------------------------------ connessione

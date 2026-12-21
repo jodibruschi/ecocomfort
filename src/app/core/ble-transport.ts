@@ -7,6 +7,14 @@ export interface ScannedDevice {
   id: string;
   name: string;
   rssi?: number;
+  /** true se nome o servizi annunciati corrispondono a un'unità Ecocomfort */
+  isEcocomfort?: boolean;
+}
+
+export function looksLikeEcocomfort(name: string | undefined, uuids: string[] = []): boolean {
+  const n = (name ?? '').toLowerCase();
+  return n.startsWith(DEVICE_NAME_PREFIX.toLowerCase()) || n.includes('ecocomfort') ||
+    uuids.some((u) => u.toLowerCase() === SERVICE_UUID);
 }
 
 /** Strato minimo di trasporto BLE: permette di sostituire il Bluetooth reale con una simulazione. */
@@ -14,6 +22,8 @@ export interface BleTransport {
   initialize(): Promise<void>;
   startScan(onFound: (d: ScannedDevice) => void): Promise<void>;
   stopScan(): Promise<void>;
+  /** false se la Localizzazione di Android è spenta (serve per la scansione su Android 11 e precedenti). */
+  isLocationEnabled(): Promise<boolean>;
   connect(id: string, onDisconnect: () => void): Promise<void>;
   ensureBond(id: string): Promise<void>;
   read(id: string, characteristic: string): Promise<DataView>;
@@ -47,18 +57,32 @@ export class CapacitorBleTransport implements BleTransport {
     if (Capacitor.getPlatform() === 'web') {
       // Web Bluetooth: niente scansione continua, il browser mostra il suo selettore
       const d = await BleClient.requestDevice({ namePrefix: DEVICE_NAME_PREFIX, optionalServices: [SERVICE_UUID] });
-      onFound({ id: d.deviceId, name: d.name ?? 'Ecocomfort' });
+      onFound({ id: d.deviceId, name: d.name ?? 'Ecocomfort', isEcocomfort: true });
       return;
     }
+    // Nessun filtro nativo: il filtro per nome del plugin usa il nome in cache di Android,
+    // spesso vuoto per dispositivi mai associati. Filtriamo qui sul nome letto dall'annuncio.
     await BleClient.requestLEScan(
-      { namePrefix: DEVICE_NAME_PREFIX, optionalServices: [SERVICE_UUID], scanMode: ScanMode.SCAN_MODE_LOW_LATENCY },
-      (r) =>
+      { scanMode: ScanMode.SCAN_MODE_LOW_LATENCY, allowDuplicates: false },
+      (r) => {
+        const name = r.localName || r.device.name || '';
         onFound({
           id: r.device.deviceId,
-          name: r.localName ?? r.device.name ?? 'Ecocomfort',
+          name: name || '(senza nome)',
           rssi: r.rssi,
-        }),
+          isEcocomfort: looksLikeEcocomfort(name, r.uuids ?? []),
+        });
+      },
     );
+  }
+
+  async isLocationEnabled() {
+    if (Capacitor.getPlatform() !== 'android') return true;
+    try {
+      return await BleClient.isLocationEnabled();
+    } catch {
+      return true;
+    }
   }
 
   async stopScan() {
