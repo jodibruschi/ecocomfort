@@ -10,7 +10,10 @@
   z-index: 10;
   padding-top: env(safe-area-inset-top);
   height: calc(64px + env(safe-area-inset-top));
-  background: var(--mat-sys-surface-container);
+  background: var(--brand-blue);
+  color: #ffffff;
+  --mat-icon-button-icon-color: #ffffff;
+  --mat-toolbar-container-text-color: #ffffff;
   gap: 8px;
 }
 
@@ -21,7 +24,7 @@
 }
 
 .logo {
-  color: var(--mat-sys-primary);
+  color: #ffffff;
 }
 
 .spacer {
@@ -31,10 +34,10 @@
 .st {
   margin-right: 8px;
   &.ok {
-    color: var(--mat-sys-primary);
+    color: #ffffff;
   }
   &.off {
-    color: var(--mat-sys-error);
+    color: #ffb4ab;
   }
 }
 

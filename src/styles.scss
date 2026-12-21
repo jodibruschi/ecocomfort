@@ -1,4 +1,8 @@
 @use '@angular/material' as mat;
+@use './theme-colors' as brand;
+
+// Colore del marchio (logo): blu #004C92 su bianco
+$brand-blue: #004c92;
 
 html {
   height: 100%;
@@ -6,17 +10,30 @@ html {
   @include mat.theme(
     (
       color: (
-        primary: mat.$cyan-palette,
-        tertiary: mat.$orange-palette,
+        primary: brand.$primary-palette,
+        tertiary: brand.$primary-palette,
       ),
       typography: Roboto,
       density: 0,
     )
   );
+
+  // nel tema chiaro il primario è esattamente il blu del logo
+  @media (prefers-color-scheme: light) {
+    @include mat.theme-overrides(
+      (
+        primary: $brand-blue,
+        on-primary: #ffffff,
+      )
+    );
+  }
+
+  --brand-blue: #{$brand-blue};
+  --brand-blue-dark: #003061;
 }
 
 body {
-  background-color: var(--mat-sys-surface-container-lowest);
+  background-color: var(--mat-sys-surface-container-low);
   color: var(--mat-sys-on-surface);
   font: var(--mat-sys-body-medium);
   margin: 0;
